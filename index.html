@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高校数据资源目录 - University Data Asset Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ==================== 顶部导航栏 ==================== -->
+<nav class="navbar" id="navbar">
+  <a href="#" class="navbar-logo" onclick="navigate('home')">
+    <span class="logo-text">高校数据资源目录</span>
+  </a>
+  <div class="navbar-nav">
+    <div class="nav-item active" id="nav-home" onclick="navigate('home')">首页</div>
+    <div class="nav-item" id="nav-browse" onclick="navigate('browse')">浏览资产</div>
+    <div class="nav-item" id="nav-my-data" onclick="navigate('my-data')">我的数据</div>
+    <div class="nav-item admin-only" id="nav-admin" onclick="navigate('admin')">管理后台</div>
+  </div>
+
+  <!-- 搜索框 -->
+  <div class="navbar-search" id="navbarSearch">
+    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#999;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="navSearchInput" placeholder="搜索数据资产..." autocomplete="off" oninput="handleNavSearch(this.value)" onfocus="showNavSearchSuggestions()" onblur="setTimeout(hideNavSearchSuggestions, 200)" onkeydown="if(event.key==='Enter')doSearch(this.value)">
+    <div class="search-suggestions" id="navSearchSuggestions"></div>
+  </div>
+
+  <!-- 用户信息 -->
+  <div class="navbar-right">
+    <div class="user-info" onclick="toggleUserDropdown()" id="userInfoBtn" style="position:relative;">
+      <div class="user-avatar" id="userAvatar">刘</div>
+      <span class="user-name" id="userNameDisplay">刘韬</span>
+      <span class="user-role-badge role-admin" id="userRoleBadge">管理员</span>
+      <i class="fas fa-chevron-down" style="font-size:10px;color:#999;"></i>
+      <!-- 下拉菜单 -->
+      <div class="user-dropdown" id="userDropdown">
+        <div class="dropdown-header">
+          <div class="user-full-name" id="dropdownUserName">刘韬</div>
+          <div class="user-email" id="dropdownUserEmail">lt@university.edu.cn</div>
+        </div>
+        <!-- 用户切换（演示） -->
+        <div class="dropdown-item" onclick="switchRole('admin')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 切换：管理员视角
+        </div>
+        <div class="dropdown-item" onclick="switchRole('teacher')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> 切换：教师视角
+        </div>
+        <div class="dropdown-item" onclick="switchRole('student')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 切换：学生视角
+        </div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item" onclick="navigate('my-data'); toggleUserDropdown();">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 我的申请
+        </div>
+        <div class="dropdown-item">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07"/></svg> 账户设置
+        </div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> 退出登录
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== 主布局 ==================== -->
+<div class="main-layout">
+
+  <!-- Toast容器 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ==================== 首页 ==================== -->
+  <div class="page home-page active" id="page-home">
+    <!-- Hero区域 -->
+    <div class="home-hero">
+      <h1>高校数据资源目录</h1>
+      <p>发现、理解和使用校内数据资产，支持智能决策与精准校务治理</p>
+      <div class="hero-search-wrap">
+        <svg class="hero-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#999;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="hero-search" id="heroSearchInput" placeholder="搜索数据资产、指标、表名或关键词..." autocomplete="off" oninput="handleHeroSearch(this.value)" onfocus="showHeroSuggestions()" onblur="setTimeout(hideHeroSuggestions, 200)" onkeydown="if(event.key==='Enter')doSearch(this.value)">
+        <button class="hero-search-btn" onclick="doSearch(document.getElementById('heroSearchInput').value)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          搜索
+        </button>
+        <div class="search-suggestions" id="heroSearchSuggestions"></div>
+      </div>
+      <a class="advanced-search-link" onclick="openAdvancedSearch()" style="display:inline-flex;align-items:center;gap:4px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+        高级搜索
+      </a>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="home-content">
+      <!-- 统计条 -->
+      <div class="stats-bar">
+        <div class="stat-card" onclick="navigate('browse')" title="点击浏览所有数据表">
+          <div class="stat-icon blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">23</div>
+            <div class="stat-label">数据资产总数</div>
+          </div>
+          <div class="stat-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+        <div class="stat-card" onclick="navigate('browse', 'CAT_METRICS')" title="点击进入指标中心">
+          <div class="stat-icon purple">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">10</div>
+            <div class="stat-label">已发布指标数</div>
+          </div>
+          <div class="stat-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+        <div class="stat-card" onclick="navigate('admin')" title="点击查看管理后台">
+          <div class="stat-icon green">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">1,235</div>
+            <div class="stat-label">今日活跃用户</div>
+          </div>
+          <div class="stat-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+        <div class="stat-card" onclick="navigate('admin')" title="点击查看访问统计">
+          <div class="stat-icon orange">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">48,562</div>
+            <div class="stat-label">本月总访问次数</div>
+          </div>
+          <div class="stat-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+      </div>
+
+      <!-- 快速导航 -->
+      <div class="section-title"><span class="title-line"></span> 快速导航</div>
+      <div class="quick-nav-grid" id="quickNavGrid">
+        <div class="quick-nav-card" onclick="navigate('browse')">
+          <div class="quick-nav-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </div>
+          <div class="quick-nav-title">浏览资产</div>
+          <div class="quick-nav-desc">按主题分类浏览所有数据表和指标</div>
+        </div>
+        <div class="quick-nav-card" onclick="navigate('my-data', 'permissions')">
+          <div class="quick-nav-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div class="quick-nav-title">我的权限</div>
+          <div class="quick-nav-desc">查看已授权的数据资产及到期提醒</div>
+        </div>
+        <div class="quick-nav-card" onclick="navigate('my-data', 'requests')">
+          <div class="quick-nav-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <div class="quick-nav-title">我的申请</div>
+          <div class="quick-nav-desc">查看所有权限申请及审批进度</div>
+        </div>
+        <div class="quick-nav-card metric-card admin-only" onclick="navigate('metric-builder')">
+          <div class="quick-nav-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/><circle cx="12" cy="12" r="9"/></svg>
+          </div>
+          <div class="quick-nav-title">创建指标</div>
+          <div class="quick-nav-desc">基于数据主题表构建新的业务指标</div>
+        </div>
+      </div>
+
+      <!-- 我的收藏 -->
+      <div class="recommend-section">
+        <div class="section-header">
+          <div class="section-title" style="margin-bottom:0;">
+            <span class="title-line"></span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FAAD14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            我的收藏
+          </div>
+          <span class="view-all-link" onclick="navigate('my-data','favorites')" style="display:flex;align-items:center;gap:4px;">
+            管理收藏
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <!-- 收藏的数据表 -->
+        <div style="font-size:12px;color:#999;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+          已收藏数据表
+        </div>
+        <div class="asset-cards-grid" id="recommendTables"></div>
+        <!-- 收藏的指标 -->
+        <div style="font-size:12px;color:#999;margin-bottom:10px;display:flex;align-items:center;gap:6px;margin-top:8px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#722ED1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          已收藏指标
+        </div>
+        <div class="asset-cards-grid" id="recommendMetrics"></div>
+      </div>
+
+      <!-- 最近访问 -->
+      <div>
+        <div class="section-header">
+          <div class="section-title" style="margin-bottom:0;"><span class="title-line"></span> 最近访问</div>
+        </div>
+        <div class="recent-list" id="recentVisitList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 浏览资产页 ==================== -->
+  <div class="page browse-page" id="page-browse">
+    <!-- 左侧分类树 -->
+    <div class="category-sidebar">
+      <div class="sidebar-header">
+        <span><i class="fas fa-sitemap" style="color:#1890FF;margin-right:6px;"></i>数据主题</span>
+        <span style="font-size:11px;color:#999;">23资产</span>
+      </div>
+      <div class="category-tree" id="categoryTree"></div>
+    </div>
+
+    <!-- 中间资产列表（全宽，无右侧面板） -->
+    <div class="asset-list-panel">
+      <div class="list-header">
+        <div class="breadcrumb" id="listBreadcrumb">
+          <span>全部</span><span class="breadcrumb-sep"> / </span><span class="breadcrumb-current">所有资产</span>
+        </div>
+        <div class="list-controls">
+          <div class="filter-tabs">
+            <div class="filter-tab active" onclick="filterAssets('all', this)">全部</div>
+            <div class="filter-tab" onclick="filterAssets('table', this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+              数据表
+            </div>
+            <div class="filter-tab metric-tab" onclick="filterAssets('metric', this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#722ED1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              指标
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select class="sort-select" onchange="sortAssets(this.value)">
+              <option value="hot">按热度排序</option>
+              <option value="update">按更新时间</option>
+              <option value="name">按名称排序</option>
+            </select>
+            <div class="view-toggle">
+              <div class="view-btn active" id="listViewBtn" onclick="switchView('list')" data-tooltip="列表视图">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </div>
+              <div class="view-btn" id="gridViewBtn" onclick="switchView('grid')" data-tooltip="网格视图">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="asset-list-body" id="assetListBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 搜索结果页 ==================== -->
+  <div class="page search-page" id="page-search">
+    <div class="search-filter-panel">
+      <div style="font-size:13px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        筛选条件
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="form-label" style="font-size:12px;">资产类型</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked onchange="applySearchFilters()"> 数据表</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked onchange="applySearchFilters()"> 维度表</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked onchange="applySearchFilters()"> 衍生数据集</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked onchange="applySearchFilters()"> 指标</label>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="form-label" style="font-size:12px;">更新频率</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 日更新</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 周更新</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 月更新</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学期更新</label>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="form-label" style="font-size:12px;">维护单位</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 教务处</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学生工作部</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 科研院</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 数据治理中心</label>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="form-label" style="font-size:12px;">是否含隐私数据</div>
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 仅显示无隐私数据</label>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="applySearchFilters()">应用筛选</button>
+      <button class="btn btn-ghost" style="width:100%;">重置</button>
+    </div>
+    <div class="search-results-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div style="font-size:16px;font-weight:600;" id="searchResultTitle">搜索结果</div>
+          <div style="font-size:12px;color:#999;margin-top:4px;" id="searchResultCount"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;color:#666;">排序：</span>
+          <select class="sort-select">
+            <option>相关性</option>
+            <option>按热度</option>
+            <option>按更新时间</option>
+          </select>
+        </div>
+      </div>
+      <div id="searchResultList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 我的数据中心 ==================== -->
+  <div class="page my-data-page" id="page-my-data">
+    <div class="my-data-sidebar">
+      <div style="padding:16px;font-size:13px;font-weight:600;color:#333;border-bottom:1px solid #E6F0FF;display:flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的数据
+      </div>
+      <div class="my-data-nav-item active" id="mydata-nav-permissions" onclick="switchMyData('permissions')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 我的权限
+      </div>
+      <div class="my-data-nav-item" id="mydata-nav-requests" onclick="switchMyData('requests')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> 我的申请
+      </div>
+      <div class="my-data-nav-item" id="mydata-nav-favorites" onclick="switchMyData('favorites')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> 我的收藏
+      </div>
+      <div class="my-data-nav-item" id="mydata-nav-recommendations" onclick="switchMyData('recommendations')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 推荐给我
+      </div>
+    </div>
+    <div class="my-data-content" id="myDataContent"></div>
+  </div>
+
+  <!-- ==================== 指标构建向导 ==================== -->
+  <div class="page wizard-page" id="page-metric-builder">
+    <div class="wizard-header">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="wizard-title"><i class="fas fa-magic" style="color:#722ED1;margin-right:8px;"></i>创建指标向导</div>
+          <div class="wizard-subtitle">通过可视化向导定义业务指标，系统将自动推导维度和计算规则</div>
+        </div>
+        <button class="btn btn-ghost" onclick="navigate('admin', 'metrics')"><i class="fas fa-arrow-left"></i> 返回指标中心</button>
+      </div>
+      <!-- 进度条 -->
+      <div class="steps-bar" id="wizardStepsBar" style="margin-top:20px;margin-bottom:0;"></div>
+    </div>
+    <div class="wizard-content">
+      <div class="wizard-main" id="wizardMain"></div>
+      <div class="wizard-aside">
+        <div class="wizard-card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px;"><i class="fas fa-lightbulb" style="color:#FA8C16;margin-right:6px;"></i>创建提示</div>
+          <div id="wizardTips" style="font-size:12px;color:#666;line-height:1.8;"></div>
+        </div>
+        <div class="wizard-card" id="wizardPreviewCard" style="display:none;">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px;"><i class="fas fa-eye" style="color:#1890FF;margin-right:6px;"></i>当前配置预览</div>
+          <div id="wizardPreview" style="font-size:12px;color:#666;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="wizard-footer">
+      <div style="display:flex;gap:8px;" id="wizardLeftBtns"></div>
+      <div style="display:flex;gap:8px;" id="wizardRightBtns"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 管理后台 ==================== -->
+  <div class="page admin-page" id="page-admin">
+    <div class="admin-sidebar">
+      <div style="padding:16px;font-size:13px;font-weight:600;color:#333;border-bottom:1px solid #E6F0FF;display:flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        管理后台
+      </div>
+      <div class="admin-nav-item active" id="admin-nav-overview" onclick="switchAdmin('overview')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg> 使用概览
+      </div>
+      <div class="admin-nav-item" id="admin-nav-access" onclick="switchAdmin('access')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> 访问分析
+      </div>
+      <div class="admin-nav-item" id="admin-nav-query" onclick="switchAdmin('query')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 查询监控
+      </div>
+      <div class="admin-nav-item" id="admin-nav-api" onclick="switchAdmin('api')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="9" y="9" width="6" height="12" rx="1"/><rect x="16" y="6" width="6" height="15" rx="1"/></svg> API监控
+      </div>
+      <div class="admin-nav-item" id="admin-nav-permission" onclick="switchAdmin('permission')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 权限审批统计
+      </div>
+      <div class="admin-nav-item" id="admin-nav-privacy" onclick="switchAdmin('privacy')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line x1="1" y1="1" x2="23" y2="23"/></svg> 隐私数据监控
+      </div>
+      <div class="admin-nav-item" id="admin-nav-metrics" onclick="switchAdmin('metrics')" style="border-left:2px solid transparent;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#722ED1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span style="color:#722ED1;"> 指标管理</span>
+      </div>
+    </div>
+    <div class="admin-content" id="adminContent"></div>
+  </div>
+
+</div> <!-- end main-layout -->
+
+
+<!-- ==================== 模态框：资产详情 ==================== -->
+<div class="modal-overlay" id="assetDetailModal" onclick="if(event.target===this)closeModal('assetDetailModal')">
+  <div class="modal modal-asset-detail" id="assetDetailModalContent">
+    <div class="modal-header asset-detail-modal-header" id="assetDetailModalHeader">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div class="asset-detail-modal-icon" id="adModalIcon"></div>
+          <div>
+            <div class="modal-title" id="assetDetailModalTitle">资产详情</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:2px;" id="assetDetailModalId"></div>
+          </div>
+        </div>
+        <div id="assetDetailModalTags" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('assetDetailModal')" style="color:rgba(255,255,255,0.8);border-color:rgba(255,255,255,0.2);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <!-- 标签页 -->
+    <div class="asset-detail-modal-tabs" id="assetDetailModalTabs"></div>
+    <!-- 内容区 -->
+    <div class="asset-detail-modal-body" id="assetDetailModalBody"></div>
+    <!-- 操作栏 -->
+    <div class="asset-detail-modal-footer" id="assetDetailModalFooter"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：权限申请 ==================== -->
+<div class="modal-overlay" id="applyPermModal" onclick="if(event.target===this)closeModal('applyPermModal')">
+  <div class="modal modal-lg" id="applyPermModalContent">
+    <div class="modal-header">
+      <span class="modal-title" id="applyPermTitle">权限申请</span>
+      <button class="modal-close" onclick="closeModal('applyPermModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="applyPermBody"></div>
+    <div class="modal-footer" id="applyPermFooter"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：指标查询器 ==================== -->
+<div class="modal-overlay" id="metricExplorerModal" onclick="if(event.target===this)closeModal('metricExplorerModal')">
+  <div class="modal modal-lg" id="metricExplorerModalContent">
+    <div class="modal-header">
+      <span class="modal-title" id="metricExplorerTitle">指标查询分析</span>
+      <button class="modal-close" onclick="closeModal('metricExplorerModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="metricExplorerBody"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：高级搜索 ==================== -->
+<div class="modal-overlay" id="advancedSearchModal" onclick="if(event.target===this)closeModal('advancedSearchModal')">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <span class="modal-title" style="display:flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        高级搜索
+      </span>
+      <button class="modal-close" onclick="closeModal('advancedSearchModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <div class="form-label">关键词</div>
+        <input type="text" class="form-control" id="advSearchKeyword" placeholder="搜索数据资产名称、描述、标签...">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <div class="form-label">资产类型</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked> 数据表（基础表）</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked> 维度表</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked> 衍生数据集</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" checked> 指标</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">更新频率</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 日更新</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 周更新</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 月更新</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学期更新</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学年更新</label>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <div class="form-label">维护单位</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 教务处</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学生工作部</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 科研院</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 数据治理中心</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">适用对象</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 全校</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 学院级</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 部门级</label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label">是否含隐私数据</div>
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox"> 不包含学生/教职工隐私数据</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('advancedSearchModal')">取消</button>
+      <button class="btn btn-ghost" onclick="">重置</button>
+      <button class="btn btn-primary" onclick="doAdvancedSearch()" style="display:inline-flex;align-items:center;gap:5px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        搜索
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：申请详情 ==================== -->
+<div class="modal-overlay" id="requestDetailModal" onclick="if(event.target===this)closeModal('requestDetailModal')">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <span class="modal-title">申请详情</span>
+      <button class="modal-close" onclick="closeModal('requestDetailModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="requestDetailBody"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('requestDetailModal')">关闭</button></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：数据预览 ==================== -->
+<div class="modal-overlay" id="dataPreviewModal" onclick="if(event.target===this)closeModal('dataPreviewModal')">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <span class="modal-title" id="dataPreviewTitle">数据预览</span>
+      <button class="modal-close" onclick="closeModal('dataPreviewModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="dataPreviewBody"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：FineBI确认 ==================== -->
+<div class="modal-overlay" id="fineBIModal" onclick="if(event.target===this)closeModal('fineBIModal')">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-chart-area" style="color:#1890FF;margin-right:6px;"></i>FineBI 分析工具</span>
+      <button class="modal-close" onclick="closeModal('fineBIModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info"><i class="fas fa-info-circle alert-icon"></i>正在打开 FineBI 分析工具，为您自动配置数据源...</div>
+      <p style="font-size:13px;color:#666;margin-bottom:12px;">将在FineBI中为您预置以下数据源：</p>
+      <div style="background:#F9FBFF;border:1px solid #E6F0FF;border-radius:4px;padding:12px;font-size:12px;" id="fineBIAssetName"></div>
+      <p style="font-size:12px;color:#999;margin-top:12px;">⚠️ 这是演示原型，实际环境中将跳转到FineBI分析平台</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('fineBIModal')">取消</button>
+      <button class="btn btn-primary" onclick="closeModal('fineBIModal');showToast('正在启动FineBI分析工具...','info')"><i class="fas fa-external-link-alt"></i> 打开 FineBI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：权限续期 ==================== -->
+<div class="modal-overlay" id="renewModal" onclick="if(event.target===this)closeModal('renewModal')">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">权限续期</span>
+      <button class="modal-close" onclick="closeModal('renewModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#666;margin-bottom:16px;">为 <strong id="renewAssetName"></strong> 申请权限续期</p>
+      <div class="form-group">
+        <div class="form-label">续期时长 <span class="required">*</span></div>
+        <select class="form-control"><option>3个月</option><option>6个月</option><option>1年</option></select>
+      </div>
+      <div class="form-group">
+        <div class="form-label">续期原因 <span class="required">*</span></div>
+        <textarea class="form-control" rows="3" placeholder="请说明需要续期的原因..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('renewModal')">取消</button>
+      <button class="btn btn-primary" onclick="closeModal('renewModal');showToast('续期申请已提交！','success')">提交续期申请</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：指标停用确认 ==================== -->
+<div class="modal-overlay" id="confirmModal" onclick="if(event.target===this)closeModal('confirmModal')">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title" id="confirmTitle">确认操作</span>
+      <button class="modal-close" onclick="closeModal('confirmModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body"><p id="confirmMsg" style="font-size:13px;color:#666;"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('confirmModal')">取消</button>
+      <button class="btn btn-danger" id="confirmOkBtn">确认</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
